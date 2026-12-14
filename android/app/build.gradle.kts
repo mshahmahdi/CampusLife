@@ -13,7 +13,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
     defaultConfig {
-        applicationId = if (validId == null) "ir.sharif.mp.campuslife" else "ir.sharif.mp.$validId"
+        applicationId = "ir.sharif.mp.s403106143"
         manifestPlaceholders["campusLabel"] = validId ?: "CampusLife DEV"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
