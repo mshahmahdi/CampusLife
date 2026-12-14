@@ -1,56 +1,52 @@
-# CampusLife — Flutter / Android
+# CampusLife
 
-A provisional, offline-first implementation of the CampusLife mobile programming homework (1405-1). This archive is **unbuilt source**, not a submission-ready APK. Original assignment and schema were accessible; approved design and full product overview were not. See `docs/requirements.md` and `docs/design-deviations.md` before submission.
+A Persian-first, offline academic planner for Android, built with Flutter for the Mobile Programming course at Sharif University of Technology. CampusLife brings weekly classes, coursework, exams, and campus events into one place without requiring an account or a backend.
 
-## Setup
+[Android builds](https://github.com/mshahmahdi/CampusLife/actions) · [Releases](https://github.com/mshahmahdi/CampusLife/releases) · [Demo walkthrough](docs/demo.md)
 
-Install Flutter stable 3.35+ (Dart 3.9+), Android SDK via Android Studio, Java 17 and Python 3. Check `flutter doctor -v`, accept SDK licenses with `flutter doctor --android-licenses`. Connect an Android 7.0+ phone with USB debugging or start an emulator.
+## Features
 
-From the extracted `campuslife` directory, replace `YOUR_STUDENT_ID` with the actual number (including leading zeros):
+- **Dashboard:** Review today's activities and upcoming deadlines.
+- **Weekly timetable:** Manage recurring class sessions and get a warning when two sessions overlap.
+- **Courses and coursework:** Manage courses, assignments, project phases, midterms, finals, and quizzes. Track assignment extensions and check off subtasks for assignments and project phases.
+- **Jalali calendar and events:** Browse activities in a monthly calendar and manage personal or university events.
+- **Local reminders:** Opt in to a notification 30 minutes before an activity, subject to Android notification permissions.
+- **Profile and preferences:** Edit student information and the active term, switch to dark mode, and copy a JSON export to the clipboard.
+
+## Implementation
+
+The interface uses Flutter and Material widgets with Persian right-to-left navigation. `CampusStore` uses `ChangeNotifier` to update the UI and serializes application data to JSON in `SharedPreferences`. Course records, activities, and preferences stay on the device; there is no server or account sync.
+
+- [`lib/main.dart`](lib/main.dart) — screens, navigation, and forms
+- [`lib/model.dart`](lib/model.dart) — local persistence and scheduling logic
+- [`lib/reminders.dart`](lib/reminders.dart) — local notification scheduling and cancellation
+- [`test/`](test/) — model and widget tests
+- [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml) — Android build and release automation
+
+## Run locally
+
+Install Flutter (the Android workflow uses **3.47.6**), Java 17, and the Android SDK. Connect an Android device or start an emulator, then run these commands from the repository root:
 
 ```sh
-python tools/bootstrap.py --student-id YOUR_STUDENT_ID
 flutter pub get
-dart format lib test
-flutter analyze
-flutter test
 flutter run
+```
+
+To run the tests or build a release APK locally:
+
+```sh
+flutter test
 flutter build apk --release
 ```
 
-The bootstrap helper generates a temporary official Flutter Android project and copies only missing wrapper/scaffolding files into this directory. It does not replace app Dart/Kotlin code or Gradle configuration. `flutter pub get` generates `pubspec.lock`. The archive lacks both the binary Gradle wrapper JAR and lock file because Flutter/Gradle and network downloads were unavailable here. Commit the generated wrapper and lock after a successful build. Do not commit machine-local `local.properties` or private signing keys.
+Flutter writes the APK to `build/app/outputs/flutter-apk/app-release.apk`.
 
-### Identity and assignment conflict
+## Android releases
 
-`android/app/build.gradle.kts` reads the exact `campusStudentId` in `android/gradle.properties` (or `CAMPUS_STUDENT_ID`). It sets applicationId to `ir.sharif.mp.<ID>` and substitutes the manifest label with `<ID>`; the Kotlin namespace remains `ir.sharif.mp.campuslife`. No number was supplied, so the fallback is `ir.sharif.mp.campuslife` and `CampusLife DEV`, **not** a valid homework identity. The assignment's numeric-only final segment conflicts with Android's documented requirement that each application-ID segment start with a letter (https://developer.android.com/build/configure-app-module). The exact requested ID is preserved in configuration; if your Android tools reject it, ask the instructor for an approved alternative before changing it. For development testing only, remove the `campusStudentId=` line to use the legal DEV ID. No APK identity was verified.
+A manual GitHub Actions run builds an APK and uploads it as the `CampusLife-Android` artifact for testing. Pushing the `v1.0.0` tag runs the build and publishes the CI-built `app-release.apk` as a GitHub Release asset. Once published, the APK is available under **Assets** on the [Releases page](https://github.com/mshahmahdi/CampusLife/releases).
 
-APK output after a successful build: `build/app/outputs/flutter-apk/app-release.apk`.
+## Assignment scope
 
-Inspect using Android SDK Build Tools:
+The app implements the assignment's main flows: Home, Timetable, Courses, Course Details, Calendar, Events, and Profile. The current implementation supports one editable term, a monthly calendar without filters, and a fixed reminder lead time. It does not claim pixel-perfect parity with the Figcraft reference.
 
-```sh
-aapt dump badging build/app/outputs/flutter-apk/app-release.apk
-adb install -r build/app/outputs/flutter-apk/app-release.apk
-```
-
-Check the `package:` and `application-label:` output against your course requirements. Release uses Flutter's debug signing configuration, for coursework only.
-
-## Architecture
-
-- `lib/model.dart`: local store, seed, relations, date/status logic and validation. SharedPreferences stores a versioned JSON snapshot; data created once and loaded at startup.
-- `lib/main.dart`: RTL Material UI, five main tabs plus profile, detail screens, reusable editors and Jalali calendar. Course activities share a course ID; project phases are grouped by project name; assignments and phases have checklist items. Exams/quizzes remain distinct. All views read the same store.
-- `lib/reminders.dart`: reminder eligibility, stable ID and platform channel.
-- `android/app/src/main/kotlin/.../MainActivity.kt`: Android inexact AlarmManager and notification receiver; runtime permission on Android 13+.
-- `test/`: unit and widget test source; not executed here.
-
-No network service, account, login or cloud sync. Export copies JSON to clipboard, not an external backup file. The active semester can be edited; archive/multi-semester management is not implemented. Android alarms survive ordinary process death but are not restored on reboot or force-stop; Android may delay inexact alarms. No actual device checks were possible.
-
-## Verification
-
-`docs/build-log.txt` contains actual shell outcomes (all five Flutter/Dart commands exited 127, executable not found). YAML parsing, Dart delimiter balance, Python bootstrap syntax and Android XML parsing were checked; these are static checks, not compilation or automated test success. No screenshots of the app, actual design comparison, APK build, install or notification delivery claim is made.
-
-## Presentation
-
-See `docs/demo.md` (Persian), `docs/bonus.md` and `docs/design-deviations.md`.
-
-Reference: https://github.com/sahrif-mp-ir/14051-HW2 (repository license CC BY-NC 4.0). The provisional UI is original implementation; no binary reference assets copied. This is a coursework implementation based on the provided requirements and schema, not an official release.
+For more detail, see the [requirements mapping](docs/requirements.md), [design decisions and known gaps](docs/design-deviations.md), and [bonus features](docs/bonus.md).
