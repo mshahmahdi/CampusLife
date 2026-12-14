@@ -1,0 +1,56 @@
+name: Build Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v1.0.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+
+      - name: Build release APK
+        run: |
+          chmod +x android/gradlew
+          flutter pub get
+          flutter build apk --release --no-pub
+
+      - name: Upload APK for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusLife-Android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/tags/v1.0.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            build/app/outputs/flutter-apk/app-release.apk \
+            --verify-tag \
+            --title "CampusLife $GITHUB_REF_NAME" \
+            --generate-notes
